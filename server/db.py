@@ -51,13 +51,32 @@ def row_from_state(state):
     return row
 
 
+REREAD_S = 600  # the tables are read at least this often, even when nothing seems to have changed
+_seen = {"stamp": None, "at": 0.0, "rows": None}
+
+
 def fetch(db):
-    """(state, slides, activities) from the wall tables; raises on any network or HTTP error."""
+    """(state, slides, activities) from the wall tables; raises on any network or HTTP error.
+
+    Supabase free plan: a poll must be small. wall_state, wall_slides and activities are all audited in openlabtwin, so
+    the newest audit_log id is a change stamp for the three: one tiny request a poll. The same id as last time means
+    the same rows, and the copy kept here is returned; the tables are read when the id moved, every REREAD_S, or when
+    the id cannot be read. The stamp is asked before the rows, so a change in between is read now and again next poll."""
+    import copy, time
+    try:
+        newest = request(db, "GET", "audit_log", {"select": "id", "order": "id.desc", "limit": "1"})
+        stamp = newest[0]["id"] if newest else 0
+    except Exception:  # no stamp: read the tables as before
+        stamp = None
+    if stamp is not None and stamp == _seen["stamp"] and 0 <= time.time() - _seen["at"] < REREAD_S:
+        return copy.deepcopy(_seen["rows"])  # a copy: the caller changes the state it gets
     st = request(db, "GET", "wall_state", {"select": STATE_COLS, "id": "eq.1"})
     slides = request(db, "GET", "wall_slides", {"select": SLIDE_COLS, "order": "position,id"})
     ids = sorted({s["activity_id"] for s in slides if s.get("activity_id")})
     acts = request(db, "GET", "activities", {"select": ACT_COLS, "id": f"in.({','.join(map(str, ids))})"}) if ids else []
-    return state_from_row(st[0] if st else {}), slides, acts
+    rows = state_from_row(st[0] if st else {}), slides, acts
+    _seen.update(stamp=stamp, at=time.time(), rows=copy.deepcopy(rows))
+    return rows
 
 
 def set_state(db, state, keys=None):

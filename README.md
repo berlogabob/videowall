@@ -24,7 +24,7 @@ This repo holds the wall itself (render server + Pi client). openlabtwin stays t
 
 Why split: different runtime (Python on the lab LAN, 15–25 Pis, heavy FFmpeg) vs openlabtwin (Supabase + Jaspr + Flutter on Pages); must run standalone on a laptop or Windows for the professor; may go open source on its own.
 
-Why control goes through the DB, not HTTP: the office app is HTTPS on GitHub Pages, the wall server is plain http on the LAN, so the browser blocks direct calls (same blocker as "upload from the office"). The TV already solves this: `tv.py` on the node polls tables, writes `tv_status`. The wall server does the same with `wall_state` (mode, playing, blackout) and `wall_status` (heartbeat, online Pis). Poll every few seconds.
+Why control goes through the DB, not HTTP: the office app is HTTPS on GitHub Pages, the wall server is plain http on the LAN, so the browser blocks direct calls (same blocker as "upload from the office"). The TV already solves this: `tv.py` on the node polls tables, writes `tv_status`. The wall server does the same with `wall_state` (mode, playing, blackout) and `wall_status` (heartbeat, online Pis). It polls every 10 s, and a poll is one tiny request: the newest `audit_log` id, which moves whenever the office changes a wall table; the tables themselves are read only then, and every 10 minutes (Supabase free plan, openlabtwin decision 0051).
 
 Setup-only actions (identify screen, test pattern, per-Pi status) stay in the wall server's own LAN web page. Its colours, sizes and radii are a copy of openlabtwin's `design/tokens/tokens.json`: after a change there, run `python3 ../openlabtwin/scripts/design_tokens.py server/page.html` (openlabtwin decision 0062). The office gets mode switch, play/stop, blackout, status.
 
