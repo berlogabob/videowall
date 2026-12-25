@@ -14,6 +14,8 @@ Open work in order. Update in the same commit that finishes or adds an item.
 5. **Physical build.** Print bracket + coil, fix PSU (a1, b1, a2 showed under-voltage), tune bezel gaps live on the Test pattern (or use `--bezel-x/-y` defaults), then 6×6.
 Later: measure the frames precisely and re-tune the gaps on the Test pattern (defaults 132/151 px are from approximate mm), playlists and schedule, event takeover like the TV, systemd once stable.
 
+- 2026-12-25: the office link asks Supabase only for the newest `audit_log` id on each 10 s poll and reads `wall_state`, `wall_slides` and the linked activities when it moved, every 10 minutes, or when the id cannot be read (before: 2 to 3 full reads every poll, about 20,000 a day). Takes effect when the server on the node is updated and restarted; not yet seen on the wall. Open: the heartbeat still writes every 30 s (2,880 a day): write on change, and a slow "alive" beat.
+
 ## Open questions
 
 - Wall server host: the edge node (192.168.1.131, already has nginx, Samba, FFmpeg) if its CPU copes with tile renders, else an old laptop. Same LAN as the wall?

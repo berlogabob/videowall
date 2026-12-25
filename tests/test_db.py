@@ -50,6 +50,28 @@ db.request = fake
 state, slides, acts = db.fetch(("u", "k"))
 assert state["blackout"] and len(slides) == 2 and acts == [{"id": 7}]
 assert all("*" not in p["select"] for _, p in seen) and seen[-1][1]["id"] == "in.(7)"
+
+# a poll is one small request while the audit log has not moved; the tables are read again when it has
+answers["audit_log"] = [{"id": 5}]
+seen.clear()
+assert db.fetch(("u", "k"))[1] == answers["wall_slides"] and [t for t, _ in seen] == ["audit_log", "wall_state", "wall_slides", "activities"]
+seen.clear()
+state2, slides2, _ = db.fetch(("u", "k"))
+assert [t for t, _ in seen] == ["audit_log"] and len(slides2) == 2 and state2["blackout"], "no change: only the stamp is asked"
+state2["blackout"] = False
+assert db.fetch(("u", "k"))[0]["blackout"], "the kept copy is not the one handed out"
+answers["audit_log"] = [{"id": 6}]
+seen.clear()
+db.fetch(("u", "k"))
+assert len(seen) == 4, "the log moved: read again"
+db._seen["at"] -= db.REREAD_S + 1
+seen.clear()
+db.fetch(("u", "k"))
+assert len(seen) == 4, "read anyway after REREAD_S"
+del answers["audit_log"]
+seen.clear()
+db.fetch(("u", "k"))
+assert [t for t, _ in seen] == ["audit_log", "wall_state", "wall_slides", "activities"], "no stamp: read as before"
 print("db: ok")
 
 # a LAN change writes only its own columns (no stale playing=false written back with a "show now")
