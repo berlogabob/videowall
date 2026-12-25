@@ -26,7 +26,7 @@ Why split: different runtime (Python on the lab LAN, 15–25 Pis, heavy FFmpeg) 
 
 Why control goes through the DB, not HTTP: the office app is HTTPS on GitHub Pages, the wall server is plain http on the LAN, so the browser blocks direct calls (same blocker as "upload from the office"). The TV already solves this: `tv.py` on the node polls tables, writes `tv_status`. The wall server does the same with `wall_state` (mode, playing, blackout) and `wall_status` (heartbeat, online Pis). Poll every few seconds.
 
-Setup-only actions (identify screen, test pattern, per-Pi status) stay in the wall server's own LAN web page. The office gets mode switch, play/stop, blackout, status.
+Setup-only actions (identify screen, test pattern, per-Pi status) stay in the wall server's own LAN web page. Its colours, sizes and radii are a copy of openlabtwin's `design/tokens/tokens.json`: after a change there, run `python3 ../openlabtwin/scripts/design_tokens.py server/page.html` (openlabtwin decision 0062). The office gets mode switch, play/stop, blackout, status.
 
 ## Summary
 
